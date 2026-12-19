@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" href="icon-192.png">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#000000">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<title>座標ツール完全版</title>
+
+<style>
+body {
+  margin: 0;
+  background: black;
+  font-family: sans-serif;
+}
+
+#wrap {
+  position: relative;
+}
+
+img {
+  width: 100%;
+  display: block;
+}
+
+/* 赤丸 */
+#dot {
+  display: none;
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  background: red;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+/* ラベル */
+#label {
+  display: none;
+  position: absolute;
+  color: white;
+  font-size: 12px;
+  background: rgba(0,0,0,0.7);
+  padding: 3px 6px;
+  border-radius: 6px;
+  transform: translate(-50%, -120%);
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+/* ボタン */
+#controls {
+  position: fixed;
+  bottom: 10px;
+  left: 10px;
+}
+
+button {
+  padding: 8px 12px;
+  border: none;
+  border-radius: 8px;
+  background: #444;
+  color: white;
+  font-size: 14px;
+}
+</style>
+
+</head>
+<body>
+
+<input type="file" id="file">
+
+<div id="wrap">
+  <img id="img">
+  <div id="dot"></div>
+  <div id="label"></div>
+</div>
+
+<div id="controls">
+  <button id="lockBtn" onclick="lockImage()">画像固定</button>
+</div>
+
+<script>
+const img = document.getElementById("img");
+const wrap = document.getElementById("wrap");
+const dot = document.getElementById("dot");
+const label = document.getElementById("label");
+const lockBtn = document.getElementById("lockBtn");
+
+let locked = false;
+
+document.getElementById("file").addEventListener("change", e => {
+  img.src = URL.createObjectURL(e.target.files[0]);
+  locked = false;
+  lockBtn.style.display = "inline-block";
+});
+
+function showPoint(clientX, clientY) {
+  if (!img.src) return;
+  dot.style.display = "block";
+  label.style.display = "block";
+  const touch = { clientX, clientY };
+  const rect = img.getBoundingClientRect();
+
+  const x = touch.clientX - rect.left;
+  const y = touch.clientY - rect.top;
+
+  const realX = Math.round(x * (img.naturalWidth / rect.width));
+  const realY = Math.round(y * (img.naturalHeight / rect.height));
+
+  const px = (x / rect.width * 100).toFixed(1);
+  const py = (y / rect.height * 100).toFixed(1);
+
+  // 表示
+  dot.style.left = x + "px";
+  dot.style.top = y + "px";
+
+  label.style.left = x + "px";
+  label.style.top = y + "px";
+
+  label.innerText = `x=${realX}, y=${realY} (${px}%, ${py}%)`;
+}
+
+wrap.addEventListener("touchstart", e => {
+  showPoint(e.touches[0].clientX, e.touches[0].clientY);
+});
+
+wrap.addEventListener("touchmove", e => {
+  showPoint(e.touches[0].clientX, e.touches[0].clientY);
+});
+
+wrap.addEventListener("mousemove", e => {
+  if (e.buttons === 1) showPoint(e.clientX, e.clientY);
+});
+
+wrap.addEventListener("click", e => {
+  showPoint(e.clientX, e.clientY);
+});
+
+function lockImage() {
+  if (!img.src) return;
+  
+  const rect = wrap.getBoundingClientRect();
+  
+  // ⭐ wrapごと固定
+  wrap.style.position = "fixed";
+  wrap.style.left = rect.left + "px";
+  wrap.style.top = rect.top + "px";
+  wrap.style.width = rect.width + "px";
+  wrap.style.height = rect.height + "px";
+  
+  // ⭐ スクロール禁止
+  document.body.style.overflow = "hidden";
+  
+  // ボタン消す
+  lockBtn.style.display = "none";
+}
+
+
+</script>
+
+
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('service-worker.js').catch(() => {});
+  });
+}
+</script>
+</body>
+</html>
